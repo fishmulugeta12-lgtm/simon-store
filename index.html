@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Simon Store" />
+<meta name="theme-color" content="#0f766e" />
+<title>Simon Store – POS & Stock</title>
+<style>
+  :root {
+    --bg: #f3f5f7;
+    --surface: #ffffff;
+    --primary: #0f766e;
+    --primary-soft: #ccfbf1;
+    --primary-text: #115e59;
+    --emerald: #059669;
+    --amber: #d97706;
+    --red: #dc2626;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); height: 100%; }
+  body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  .topbar {
+    background: var(--surface);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 8px; }
+  .brand { font-weight: 800; font-size: 18px; letter-spacing: -0.2px; }
+  .status-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+  }
+  .chip-ok { background: #d1fae5; color: #065f46; }
+  .chip-warn { background: #fef3c7; color: #92400e; }
+  .chip-off { background: #e5e7eb; color: #374151; }
+  .lock-btn {
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lock-open { background: #d1fae5; color: var(--emerald); }
+  .lock-closed { background: #f3f4f6; color: var(--text); }
+  .content { flex: 1; overflow-y: auto; padding: 10px 12px 24px; }
+  .search-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+  }
+  .input:focus { border-color: var(--primary); }
+  .icon-square {
+    width: 44px; height: 44px; flex-shrink: 0;
+    border-radius: 12px; border: 1.5px solid var(--primary);
+    background: var(--primary-soft); color: var(--primary-text);
+    font-size: 18px; font-weight: 800; cursor: pointer;
+  }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 10px;
+    border: 2px solid transparent;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .tile.selected { border-color: var(--primary); }
+  .tile-img {
+    width: 100%; height: 86px; border-radius: 10px;
+    object-fit: cover; background: #f3f4f6;
+  }
+  .tile-placeholder {
+    width: 100%; height: 86px; border-radius: 10px;
+    background: #f0fdfa; color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+  .tile-name { font-weight: 600; font-size: 13.5px; line-height: 1.25; min-height: 34px; }
+  .tile-price { font-weight: 800; font-size: 14.5px; color: var(--primary); }
+  .tile-stock { font-size: 11.5px; font-weight: 600; color: var(--emerald); }
+  .tile-stock.low { color: var(--amber); }
+  .tile-stock.out { color: var(--red); }
+  .btn {
+    border: none; border-radius: 12px; padding: 10px 14px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-soft { background: var(--primary-soft); color: var(--primary-text); }
+  .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-full { width: 100%; }
+  .qty-row { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+  .qty-btn {
+    width: 34px; height: 34px; border-radius: 10px; border: none;
+    background: var(--primary-soft); color: var(--primary-text);
+    font-size: 18px; font-weight: 700; cursor: pointer;
+  }
+  .qty-btn.plus { background: var(--primary); color: #fff; }
+  .cart-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 8px;
+    flex-shrink: 0;
+  }
+  .bottom-nav {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 6px 0 max(10px, env(safe-area-inset-bottom));
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1; border: none; background: transparent;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .nav-item.active { color: var(--primary); }
+  .nav-item span:first-child { font-size: 19px; }
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .thumb-sm { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background: #f3f4f6; }
+  .thumb-sm-ph {
+    width: 52px; height: 52px; border-radius: 12px; flex-shrink: 0;
+    background: #f0fdfa; color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .filter-chip {
+    border: 1px solid var(--border); background: var(--surface);
+    border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .filter-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .kpi { background: var(--surface); border-radius: 14px; padding: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+  .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 19px; font-weight: 800; margin-top: 2px; }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+    padding: 14px; z-index: 50;
+  }
+  .modal {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 18px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal h3 { margin: 0; font-size: 18px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .restock-row { border-top: 1px solid var(--border); padding: 8px 0; display: flex; align-items: center; justify-content: space-between; }
+  .icon-btn { border: none; background: transparent; cursor: pointer; font-size: 16px; padding: 6px; border-radius: 8px; }
+  .toast {
+    position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+    background: #111827; color: #fff; padding: 10px 16px; border-radius: 12px;
+    font-size: 13px; font-weight: 600; z-index: 80; max-width: 90%; text-align: center;
+  }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .fab {
+    position: fixed; right: 16px; bottom: 76px;
+    background: var(--primary); color: #fff; border: none;
+    border-radius: 999px; padding: 13px 18px; font-weight: 800; font-size: 14px;
+    box-shadow: 0 6px 18px rgba(15,118,110,0.35); cursor: pointer; z-index: 10;
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="brand">Simon Store</span>
+      <button class="status-chip chip-off" id="sync-chip" onclick="switchTab('settings')">Local only</button>
+    </div>
+    <button class="lock-btn lock-open" id="lock-btn" onclick="toggleOwnerLock()" title="Owner lock">🔓</button>
+  </div>
+
+  <!-- SELL TAB -->
+  <div class="content" id="tab-sell">
+    <div class="search-row">
+      <input class="input" id="sell-search" placeholder="Search name or code (e.g. SM-001)…" oninput="renderSell()" />
+      <button class="icon-square" onclick="openReorder()" title="Rearrange products">⇅</button>
+    </div>
+    <div class="grid" id="sell-grid"></div>
+  </div>
+
+  <!-- STOCK TAB -->
+  <div class="content hidden" id="tab-stock" style="padding-bottom:84px;">
+    <input class="input" id="stock-search" placeholder="Search name or code…" oninput="renderStock()" style="margin-bottom:8px;" />
+    <div class="chips" id="stock-filters"></div>
+    <div id="stock-list"></div>
+    <button class="fab" onclick="openProductModal(null)">+ New product</button>
+  </div>
+
+  <!-- MONEY TAB -->
+  <div class="content hidden" id="tab-money">
+    <div class="chips" id="money-filters"></div>
+    <div class="kpi-grid" id="money-kpis"></div>
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px;">Recent sales</div>
+      <div id="sales-list"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div class="content hidden" id="tab-settings">
+    <div class="card">
+      <div style="font-weight:800;font-size:15px;margin-bottom:4px;">Online Database Sync (Supabase)</div>
+      <div class="muted" style="margin-bottom:10px;">
+        Everything saves instantly on this phone (IndexedDB). Add your free Supabase URL &amp; Anon Key to share stock between iPhone and Android.
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>Supabase Project URL</label>
+        <input class="input" id="sb-url" placeholder="https://xxxx.supabase.co" />
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>Supabase Anon Public Key</label>
+        <input class="input" id="sb-key" placeholder="eyJhbGciOi..." />
+      </div>
+      <div class="two-col">
+        <button class="btn btn-outline" onclick="saveSupabaseSettings()">Save settings</button>
+        <button class="btn btn-primary" onclick="syncWithSupabase()">Sync now</button>
+      </div>
+      <div class="muted" id="sync-status-msg" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;font-size:15px;margin-bottom:6px;">Staff &amp; Owner PIN</div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>Seller names (comma separated)</label>
+        <input class="input" id="staff-input" placeholder="Simon, Helper" />
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>Owner PIN (4–8 digits, optional)</label>
+        <input class="input" id="pin-input" type="password" inputmode="numeric" placeholder="Leave empty for no PIN" />
+      </div>
+      <button class="btn btn-soft btn-full" onclick="saveShopPrefs()">Save staff &amp; PIN</button>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;font-size:15px;margin-bottom:6px;">Backup &amp; Safety</div>
+      <div class="muted" style="margin-bottom:8px;">Export a JSON backup copy to your phone anytime.</div>
+      <div class="two-col">
+        <button class="btn btn-outline" onclick="exportBackup()">Export backup</button>
+        <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">Import backup</button>
+      </div>
+      <input type="file" id="import-file" accept=".json" class="hidden" onchange="importBackup(event)" />
+    </div>
+  </div>
+
+  <!-- CART BAR -->
+  <div class="cart-bar hidden" id="cart-bar">
+    <button class="btn btn-outline" onclick="clearCart()">Clear</button>
+    <button class="btn btn-primary" style="flex:1;" id="review-btn" onclick="openCheckout()">Review sale</button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-item active" id="nav-sell" onclick="switchTab('sell')"><span>🛒</span><span>Sell</span></button>
+    <button class="nav-item" id="nav-stock" onclick="switchTab('stock')"><span>📦</span><span>Stock</span></button>
+    <button class="nav-item" id="nav-money" onclick="switchTab('money')"><span>💰</span><span>Money</span></button>
+    <button class="nav-item" id="nav-settings" onclick="switchTab('settings')"><span>⚙️</span><span>Settings</span></button>
+  </div>
+
+  <!-- MODALS -->
+  <div class="modal-bg hidden" id="modal-root" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modal-body"></div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+<script>
+// ================= INDEXEDDB STORAGE (survives refresh / close on iPhone & Android) =================
+const DB_NAME = 'simon_store_pos_v1';
+const DB_VER = 1;
+let db = null;
+
+let state = {
+  items: [],
+  purchases: [],
+  sales: [],
+  cart: {},
+  prefs: {
+    sbUrl: '',
+    sbKey: '',
+    staffNames: ['Simon', 'Helper'],
+    lastStaff: 'Simon',
+    pin: '',
+    lastSync: ''
+  }
+};
+let ownerUnlocked = true;
+let stockFilter = 0; // 0 all, 1 low, 2 out
+let moneyFilter = 'today'; // today, 7d, all
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbGet(key) {
+  return new Promise((resolve) => {
+    const tx = db.transaction('kv', 'readonly');
+    const req = tx.objectStore('kv').get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(undefined);
+  });
+}
+
+async function dbSet(key, val) {
+  return new Promise((resolve) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(val, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+  });
+}
+
+async function persistAll() {
+  await Promise.all([
+    dbSet('items', state.items),
+    dbSet('purchases', state.purchases),
+    dbSet('sales', state.sales),
+    dbSet('cart', state.cart),
+    dbSet('prefs', state.prefs),
+  ]);
+  updateSyncChip();
+}
+
+function uid() {
+  return (crypto.randomUUID ? crypto.randomUUID() : 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9));
+}
+
+function fmtBirr(n) {
+  const num = Number(n) || 0;
+  return num.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' Birr';
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// ================= SEED STARTER HOME APPLIANCES =================
+function seedItems() {
+  const now = Date.now();
+  return [
+    { id: uid(), sku: 'SM-001', name: 'Electric Kettle 1.8L', piecesPerCarton: 12, normalSellPriceBirr: 1450, minStockLevel: 5, openingStockPieces: 18, openingCostPerPieceBirr: 1050, sortOrder: 0, imageData: '', updatedAt: now, isDeleted: false, syncStatus: 'PENDING' },
+    { id: uid(), sku: 'SM-002', name: 'Blender 1.5L (Heavy Duty)', piecesPerCarton: 6, normalSellPriceBirr: 3200, minStockLevel: 3, openingStockPieces: 10, openingCostPerPieceBirr: 2450, sortOrder: 1, imageData: '', updatedAt: now, isDeleted: false, syncStatus: 'PENDING' },
+    { id: uid(), sku: 'SM-003', name: 'Air Fryer 5L', piecesPerCarton: 4, normalSellPriceBirr: 7800, minStockLevel: 2, openingStockPieces: 6, openingCostPerPieceBirr: 6100, sortOrder: 2, imageData: '', updatedAt: now, isDeleted: false, syncStatus: 'PENDING' },
+    { id: uid(), sku: 'SM-004', name: 'Steam Iron 2200W', piecesPerCarton: 10, normalSellPriceBirr: 1850, minStockLevel: 4, openingStockPieces: 12, openingCostPerPieceBirr: 1350, sortOrder: 3, imageData: '', updatedAt: now, isDeleted: false, syncStatus: 'PENDING' },
+    { id: uid(), sku: 'SM-005', name: 'Sandwich Maker', piecesPerCarton: 8, normalSellPriceBirr: 2100, minStockLevel: 3, openingStockPieces: 3, openingCostPerPieceBirr: 1600, sortOrder: 4, imageData: '', updatedAt: now, isDeleted: false, syncStatus: 'PENDING' },
+    { id: uid(), sku: 'SM-006', name: 'Digital Kitchen Scale', piecesPerCarton: 20, normalSellPriceBirr: 650, minStockLevel: 5, openingStockPieces: 15, openingCostPerPieceBirr: 420, sortOrder: 5, imageData: '', updatedAt: now, isDeleted: false, syncStatus: 'PENDING' },
+  ];
+}
+
+// ================= INVENTORY CALCULATOR =================
+function computeItemsWithStock() {
+  const activeItems = state.items.filter(i => !i.isDeleted).sort((a, b) => (a.sortOrder - b.sortOrder) || a.name.localeCompare(b.name));
+  return activeItems.map(item => {
+    const itemPurchases = state.purchases.filter(p => !p.isDeleted && p.itemId === item.id);
+    const itemSales = state.sales.filter(s => !s.isDeleted && s.itemId === item.id);
+    const added = itemPurchases.reduce((s, p) => s + (p.cartonsBought * p.piecesPerCartonSnapshot + p.loosePiecesBought), 0);
+    const sold = itemSales.reduce((s, x) => s + x.piecesSold, 0);
+    const currentStock = (item.openingStockPieces || 0) + added - sold;
+    const totalQtyForCost = (item.openingStockPieces || 0) + added;
+    const totalCost = (item.openingStockPieces || 0) * (item.openingCostPerPieceBirr || 0) + itemPurchases.reduce((s, p) => s + (p.totalPaidBirr || 0), 0);
+    const avgCost = totalQtyForCost > 0 ? totalCost / totalQtyForCost : (item.openingCostPerPieceBirr || 0);
+    return { item, currentStock, avgCost };
+  });
+}
+
+// ================= OWNER LOCK =================
+function toggleOwnerLock() {
+  if (!state.prefs.pin) {
+    toast('Set an Owner PIN in Settings if you want to lock edits.');
+    return;
+  }
+  if (ownerUnlocked) {
+    ownerUnlocked = false;
+    updateLockUI();
+    toast('Owner mode locked');
+  } else {
+    openPinModal();
+  }
+}
+
+function requireOwner(cb) {
+  if (ownerUnlocked || !state.prefs.pin) { cb(); return; }
+  openPinModal(cb);
+}
+
+function updateLockUI() {
+  const btn = document.getElementById('lock-btn');
+  if (ownerUnlocked || !state.prefs.pin) {
+    btn.className = 'lock-btn lock-open';
+    btn.textContent = '🔓';
+  } else {
+    btn.className = 'lock-btn lock-closed';
+    btn.textContent = '🔒';
+  }
+}
+
+function openPinModal(afterUnlock) {
+  showModal(`
+    <h3>Enter Owner PIN</h3>
+    <div class="field"><input class="input" id="pin-check" type="password" inputmode="numeric" placeholder="PIN" autofocus /></div>
+    <div class="two-col">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="verifyPin()">Unlock</button>
+    </div>
+  `);
+  window._afterUnlock = afterUnlock || null;
+}
+
+function verifyPin() {
+  const val = document.getElementById('pin-check').value;
+  if (val === state.prefs.pin) {
+    ownerUnlocked = true;
+    updateLockUI();
+    closeModal();
+    toast('Owner mode unlocked');
+    if (window._afterUnlock) { const fn = window._afterUnlock; window._afterUnlock = null; fn(); }
+  } else {
+    toast('Wrong PIN');
+  }
+}
+
+// ================= NAVIGATION =================
+let currentTab = 'sell';
+function switchTab(tab) {
+  currentTab = tab;
+  ['sell', 'stock', 'money', 'settings'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+    document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+  });
+  if (tab === 'sell') renderSell();
+  if (tab === 'stock') renderStock();
+  if (tab === 'money') renderMoney();
+  if (tab === 'settings') renderSettings();
+  updateCartBar();
+}
+
+// ================= SELL SCREEN =================
+function renderSell() {
+  const q = document.getElementById('sell-search').value.trim().toLowerCase();
+  const list = computeItemsWithStock().filter(x => !q || x.item.name.toLowerCase().includes(q) || x.item.sku.toLowerCase().includes(q));
+  const grid = document.getElementById('sell-grid');
+  grid.innerHTML = list.length ? '' : '<div class="muted" style="grid-column:1/-1;text-align:center;padding:24px;">No products found. Add items in Stock.</div>';
+  list.forEach(({ item, currentStock }) => {
+    const qty = state.cart[item.id] || 0;
+    const left = currentStock - qty;
+    const div = document.createElement('div');
+    div.className = 'tile' + (qty > 0 ? ' selected' : '');
+    const stockClass = left <= 0 ? 'out' : left <= item.minStockLevel ? 'low' : '';
+    div.innerHTML = `
+      ${item.imageData ? `<img class="tile-img" src="${item.imageData}" alt="" />` : `<div class="tile-placeholder">📦</div>`}
+      <div class="muted" style="font-size:10.5px;font-weight:700;letter-spacing:0.3px;">${esc(item.sku)}</div>
+      <div class="tile-name">${esc(item.name)}</div>
+      <div class="tile-price">${fmtBirr(item.normalSellPriceBirr)}</div>
+      <div class="tile-stock ${stockClass}">${left <= 0 ? 'Out of stock' : left + ' left'}</div>
+      ${qty === 0
+        ? `<button class="btn btn-soft" style="padding:8px;margin-top:4px;" onclick="updateCart('${item.id}', 1)">+ Add</button>`
+        : `<div class="qty-row">
+            <button class="qty-btn" onclick="updateCart('${item.id}', ${qty - 1})">−</button>
+            <span style="font-weight:800;font-size:16px;">${qty}</span>
+            <button class="qty-btn plus" onclick="updateCart('${item.id}', ${qty + 1})">+</button>
+          </div>`
+      }
+    `;
+    grid.appendChild(div);
+  });
+  updateCartBar();
+}
+
+function updateCart(itemId, qty) {
+  if (qty <= 0) delete state.cart[itemId];
+  else state.cart[itemId] = qty;
+  dbSet('cart', state.cart);
+  renderSell();
+}
+
+function clearCart() {
+  state.cart = {};
+  dbSet('cart', state.cart);
+  renderSell();
+}
+
+function updateCartBar() {
+  const bar = document.getElementById('cart-bar');
+  const items = computeItemsWithStock();
+  let total = 0, count = 0;
+  items.forEach(({ item }) => {
+    const q = state.cart[item.id] || 0;
+    if (q > 0) { count += q; total += q * item.normalSellPriceBirr; }
+  });
+  if (currentTab === 'sell' && count > 0) {
+    bar.classList.remove('hidden');
+    document.getElementById('review-btn').textContent = `Review sale (${count}) · ${fmtBirr(total)}`;
+  } else {
+    bar.classList.add('hidden');
+  }
+}
+
+function openCheckout() {
+  const lines = computeItemsWithStock().filter(x => (state.cart[x.item.id] || 0) > 0).map(x => ({
+    ...x, qty: state.cart[x.item.id], price: x.item.normalSellPriceBirr
+  }));
+  if (!lines.length) return;
+  const staffOpts = state.prefs.staffNames.map(n => `<option value="${esc(n)}" ${n === state.prefs.lastStaff ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  showModal(`
+    <h3>Confirm sale</h3>
+    <div id="co-lines" style="display:flex;flex-direction:column;gap:10px;">
+      ${lines.map(l => `
+        <div style="border-bottom:1px solid var(--border);padding-bottom:8px;">
+          <div style="font-weight:700;font-size:14px;">${esc(l.item.name)} × ${l.qty}</div>
+          <div class="row" style="margin-top:6px;">
+            <input class="input" type="number" style="width:150px;" value="${l.price}" data-id="${l.item.id}" oninput="recalcCheckout()" />
+            <span style="font-weight:800;" id="co-sub-${l.item.id}">${fmtBirr(l.price * l.qty)}</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="field">
+      <label>Payment method</label>
+      <select class="input" id="co-pay">
+        <option value="CASH">Cash</option>
+        <option value="MOBILE">Mobile money (Telebirr / CBE Birr)</option>
+        <option value="BANK">Bank transfer</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Sold by</label>
+      <select class="input" id="co-staff">${staffOpts}</select>
+    </div>
+    <div class="row" style="padding-top:4px;">
+      <span style="font-weight:700;">Total</span>
+      <span style="font-size:20px;font-weight:800;color:var(--emerald);" id="co-total"></span>
+    </div>
+    <div class="two-col">
+      <button class="btn btn-outline" onclick="closeModal()">Back</button>
+      <button class="btn btn-primary" onclick="completeSale()">Complete sale</button>
+    </div>
+  `);
+  window._coLines = lines;
+  recalcCheckout();
+}
+
+function recalcCheckout() {
+  let total = 0;
+  window._coLines.forEach(l => {
+    const inp = document.querySelector(`#co-lines input[data-id="${l.item.id}"]`);
+    const price = parseFloat(inp.value) || 0;
+    const sub = price * l.qty;
+    total += sub;
+    document.getElementById('co-sub-' + l.item.id).textContent = fmtBirr(sub);
+  });
+  document.getElementById('co-total').textContent = fmtBirr(total);
+}
+
+async function completeSale() {
+  const payment = document.getElementById('co-pay').value;
+  const soldBy = document.getElementById('co-staff').value;
+  const groupId = uid();
+  const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
+  let total = 0;
+  window._coLines.forEach(l => {
+    const inp = document.querySelector(`#co-lines input[data-id="${l.item.id}"]`);
+    const price = parseFloat(inp.value) || 0;
+    total += price * l.qty;
+    state.sales.unshift({
+      id: uid(),
+      saleGroupId: groupId,
+      itemId: l.item.id,
+      dateIso: nowIso,
+      piecesSold: l.qty,
+      soldPricePerPieceBirr: price,
+      normalPriceSnapshotBirr: l.item.normalSellPriceBirr,
+      costPerPieceSnapshotBirr: l.avgCost,
+      paymentMethod: payment,
+      soldBy,
+      updatedAt: nowMs,
+      isDeleted: false,
+      syncStatus: 'PENDING'
+    });
+  });
+  state.prefs.lastStaff = soldBy;
+  state.cart = {};
+  closeModal();
+  await persistAll();
+  renderSell();
+  toast(`Sale saved · ${fmtBirr(total)}`);
+}
+
+// ================= REORDER =================
+function openReorder() {
+  requireOwner(() => {
+    window._draftOrder = computeItemsWithStock().map(x => ({ ...x.item }));
+    renderReorderModal();
+  });
+}
+
+function renderReorderModal() {
+  showModal(`
+    <h3>Rearrange products</h3>
+    <div class="muted">Use arrows to change the order shown on the Sell screen.</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      ${window._draftOrder.map((item, i) => `
+        <div class="row" style="background:var(--bg);padding:8px 10px;border-radius:12px;">
+          <span style="font-weight:600;font-size:14px;">${i + 1}. ${esc(item.name)}</span>
+          <span>
+            <button class="icon-btn" ${i === 0 ? 'disabled style="opacity:0.3"' : ''} onclick="moveOrder(${i}, -1)">↑</button>
+            <button class="icon-btn" ${i === window._draftOrder.length - 1 ? 'disabled style="opacity:0.3"' : ''} onclick="moveOrder(${i}, 1)">↓</button>
+          </span>
+        </div>
+      `).join('')}
+    </div>
+    <div class="two-col">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveOrder()">Save order</button>
+    </div>
+  `);
+}
+
+function moveOrder(i, dir) {
+  const j = i + dir;
+  const tmp = window._draftOrder[i];
+  window._draftOrder[i] = window._draftOrder[j];
+  window._draftOrder[j] = tmp;
+  renderReorderModal();
+}
+
+async function saveOrder() {
+  const now = Date.now();
+  window._draftOrder.forEach((ord, idx) => {
+    const target = state.items.find(x => x.id === ord.id);
+    if (target) { target.sortOrder = idx; target.updatedAt = now; target.syncStatus = 'PENDING'; }
+  });
+  closeModal();
+  await persistAll();
+  renderSell();
+  toast('Product order saved');
+}
+
+// ================= STOCK SCREEN =================
+function renderStock() {
+  const all = computeItemsWithStock();
+  const low = all.filter(x => x.currentStock > 0 && x.currentStock <= x.item.minStockLevel).length;
+  const out = all.filter(x => x.currentStock <= 0).length;
+  document.getElementById('stock-filters').innerHTML = `
+    <button class="filter-chip ${stockFilter===0?'active':''}" onclick="stockFilter=0;renderStock()">All (${all.length})</button>
+    <button class="filter-chip ${stockFilter===1?'active':''}" onclick="stockFilter=1;renderStock()">Low (${low})</button>
+    <button class="filter-chip ${stockFilter===2?'active':''}" onclick="stockFilter=2;renderStock()">Out (${out})</button>
+  `;
+  const q = document.getElementById('stock-search').value.trim().toLowerCase();
+  const shown = all.filter(x => {
+    const m = !q || x.item.name.toLowerCase().includes(q) || x.item.sku.toLowerCase().includes(q);
+    if (stockFilter === 1) return m && x.currentStock > 0 && x.currentStock <= x.item.minStockLevel;
+    if (stockFilter === 2) return m && x.currentStock <= 0;
+    return m;
+  });
+  const el = document.getElementById('stock-list');
+  el.innerHTML = shown.length ? '' : '<div class="muted" style="text-align:center;padding:20px;">No products match.</div>';
+  shown.forEach(({ item, currentStock, avgCost }) => {
+    const card = document.createElement('div');
+    card.className = 'card row';
+    card.style.cursor = 'pointer';
+    card.onclick = () => openItemDetail(item.id);
+    const col = currentStock <= 0 ? 'var(--red)' : currentStock <= item.minStockLevel ? 'var(--amber)' : 'var(--emerald)';
+    card.innerHTML = `
+      ${item.imageData ? `<img class="thumb-sm" src="${item.imageData}" />` : `<div class="thumb-sm-ph">📦</div>`}
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(item.name)}</div>
+        <div class="muted"><b>${esc(item.sku)}</b> · Sell ${fmtBirr(item.normalSellPriceBirr)} · Avg cost ${ownerUnlocked || !state.prefs.pin ? fmtBirr(avgCost) : 'Locked'}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:20px;font-weight:800;color:${col};">${currentStock}</div>
+        <div class="muted">pcs</div>
+      </div>
+    `;
+    el.appendChild(card);
+  });
+}
+
+function openItemDetail(itemId) {
+  const entry = computeItemsWithStock().find(x => x.item.id === itemId);
+  if (!entry) return;
+  const { item, currentStock, avgCost } = entry;
+  const hist = state.purchases.filter(p => !p.isDeleted && p.itemId === item.id).sort((a, b) => b.dateIso.localeCompare(a.dateIso));
+  showModal(`
+    <h3>${esc(item.name)}</h3>
+    <div class="row"><span class="muted">In stock</span><b>${currentStock} pcs</b></div>
+    <div class="row"><span class="muted">Selling price</span><b>${fmtBirr(item.normalSellPriceBirr)}</b></div>
+    <div class="row"><span class="muted">Average cost</span><b>${ownerUnlocked || !state.prefs.pin ? fmtBirr(avgCost) : 'Owner only'}</b></div>
+    <div class="row"><span class="muted">Opening stock / cost</span><b>${item.openingStockPieces} pcs @ ${fmtBirr(item.openingCostPerPieceBirr)}</b></div>
+    <div class="two-col">
+      <button class="btn btn-outline" onclick="openProductModal('${item.id}')">Edit product</button>
+      <button class="btn btn-primary" onclick="openRestockModal('${item.id}', null)">+ Add stock</button>
+    </div>
+    <div style="font-weight:800;font-size:13px;margin-top:6px;">Recent restocks</div>
+    <div>
+      ${hist.length ? hist.map(p => `
+        <div class="restock-row">
+          <div>
+            <div style="font-weight:700;font-size:13.5px;">+${p.cartonsBought * p.piecesPerCartonSnapshot + p.loosePiecesBought} pcs · ${fmtBirr(p.totalPaidBirr)}</div>
+            <div class="muted">${p.dateIso.slice(0,10)}${p.supplierNote ? ' · ' + esc(p.supplierNote) : ''}</div>
+          </div>
+          <div>
+            <button class="icon-btn" onclick="openRestockModal('${item.id}', '${p.id}')" title="Edit">✏️</button>
+            <button class="icon-btn" style="color:var(--red);" onclick="deleteRestock('${p.id}', '${item.id}')" title="Remove">🗑️</button>
+          </div>
+        </div>
+      `).join('') : '<div class="muted">No restocks yet.</div>'}
+    </div>
+    <button class="btn btn-outline btn-full" onclick="closeModal()">Close</button>
+  `);
+}
+
+function openProductModal(itemId) {
+  requireOwner(() => {
+    const existing = itemId ? state.items.find(x => x.id === itemId) : null;
+    window._draftImg = existing ? (existing.imageData || '') : '';
+    showModal(`
+      <h3>${existing ? 'Edit product' : 'New product'}</h3>
+      <div class="row" style="justify-content:flex-start;">
+        <div id="prod-img-prev">${window._draftImg ? `<img src="${window._draftImg}" class="thumb-sm" style="width:64px;height:64px;" />` : `<div class="thumb-sm-ph" style="width:64px;height:64px;">📷</div>`}</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-soft" style="padding:7px 10px;font-size:12px;" onclick="document.getElementById('prod-cam').click()">Camera / Photo</button>
+            ${window._draftImg ? `<button class="btn btn-outline" style="padding:7px 10px;font-size:12px;color:var(--red);" onclick="window._draftImg='';document.getElementById('prod-img-prev').innerHTML='<div class=\\'thumb-sm-ph\\' style=\\'width:64px;height:64px;\\'>📷</div>'">Remove</button>` : ''}
+          </div>
+          <input type="file" id="prod-cam" accept="image/*" capture="environment" class="hidden" onchange="handleProdImg(event)" />
+        </div>
+      </div>
+      <div class="field"><label>Item code / SKU</label><input class="input" id="p-sku" placeholder="e.g. SM-007" value="${existing ? esc(existing.sku) : 'SM-' + String(state.items.length + 1).padStart(3, '0')}" /></div>
+      <div class="field"><label>Product name</label><input class="input" id="p-name" value="${existing ? esc(existing.name) : ''}" /></div>
+      <div class="field"><label>Selling price (Birr)</label><input class="input" type="number" id="p-price" value="${existing ? existing.normalSellPriceBirr : ''}" /></div>
+      <div class="two-col">
+        <div class="field"><label>Pieces per carton</label><input class="input" type="number" id="p-ppc" value="${existing ? existing.piecesPerCarton : 1}" /></div>
+        <div class="field"><label>Warn low at</label><input class="input" type="number" id="p-min" value="${existing ? existing.minStockLevel : 5}" /></div>
+      </div>
+      <div class="two-col">
+        <div class="field"><label>Opening stock (pcs)</label><input class="input" type="number" id="p-open-qty" value="${existing ? existing.openingStockPieces : 0}" /></div>
+        <div class="field"><label>Opening cost (Birr)</label><input class="input" type="number" id="p-open-cost" value="${existing ? existing.openingCostPerPieceBirr : 0}" /></div>
+      </div>
+      ${existing ? `<button class="btn btn-outline" style="color:var(--red);" onclick="deleteItem('${existing.id}')">Remove this product</button>` : ''}
+      <div class="two-col">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveProduct('${existing ? existing.id : ''}')">Save</button>
+      </div>
+    `);
+  });
+}
+
+function handleProdImg(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 360;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width * scale;
+      c.height = img.height * scale;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      window._draftImg = c.toDataURL('image/jpeg', 0.72);
+      document.getElementById('prod-img-prev').innerHTML = `<img src="${window._draftImg}" class="thumb-sm" style="width:64px;height:64px;" />`;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveProduct(existingId) {
+  const name = document.getElementById('p-name').value.trim();
+  const price = parseFloat(document.getElementById('p-price').value) || 0;
+  if (!name || price <= 0) { toast('Enter a product name and selling price'); return; }
+  const now = Date.now();
+  const sku = (document.getElementById('p-sku').value || '').trim() || ('SM-' + String(state.items.length + 1).padStart(3, '0'));
+  const data = {
+    sku,
+    name,
+    normalSellPriceBirr: price,
+    piecesPerCarton: Math.max(1, parseInt(document.getElementById('p-ppc').value) || 1),
+    minStockLevel: parseInt(document.getElementById('p-min').value) || 0,
+    openingStockPieces: parseInt(document.getElementById('p-open-qty').value) || 0,
+    openingCostPerPieceBirr: parseFloat(document.getElementById('p-open-cost').value) || 0,
+    imageData: window._draftImg || '',
+    updatedAt: now,
+    syncStatus: 'PENDING'
+  };
+  if (existingId) {
+    const target = state.items.find(x => x.id === existingId);
+    Object.assign(target, data);
+  } else {
+    state.items.push({
+      id: uid(),
+      sortOrder: state.items.length,
+      isDeleted: false,
+      ...data
+    });
+  }
+  closeModal();
+  await persistAll();
+  renderStock();
+  renderSell();
+  toast('Product saved');
+}
+
+async function deleteItem(id) {
+  const target = state.items.find(x => x.id === id);
+  if (!target) return;
+  target.isDeleted = true;
+  target.updatedAt = Date.now();
+  target.syncStatus = 'PENDING';
+  delete state.cart[id];
+  closeModal();
+  await persistAll();
+  renderStock();
+  renderSell();
+  toast('Product removed');
+}
+
+function openRestockModal(itemId, purchaseId) {
+  requireOwner(() => {
+    const item = state.items.find(x => x.id === itemId);
+    const existing = purchaseId ? state.purchases.find(p => p.id === purchaseId) : null;
+    showModal(`
+      <h3>${existing ? 'Edit restock' : 'Add stock'}: ${esc(item.name)}</h3>
+      <div class="muted">1 carton = ${existing ? existing.piecesPerCartonSnapshot : item.piecesPerCarton} pieces</div>
+      <div class="two-col">
+        <div class="field"><label>Cartons</label><input class="input" type="number" id="r-cart" value="${existing ? existing.cartonsBought : 1}" /></div>
+        <div class="field"><label>Extra pieces</label><input class="input" type="number" id="r-loose" value="${existing ? existing.loosePiecesBought : 0}" /></div>
+      </div>
+      <div class="field"><label>Total paid (Birr)</label><input class="input" type="number" id="r-paid" value="${existing ? existing.totalPaidBirr : ''}" /></div>
+      <div class="field"><label>Supplier (optional)</label><input class="input" id="r-note" value="${existing ? esc(existing.supplierNote) : ''}" /></div>
+      <div class="two-col">
+        <button class="btn btn-outline" onclick="openItemDetail('${itemId}')">Back</button>
+        <button class="btn btn-primary" onclick="saveRestock('${itemId}', '${purchaseId || ''}')">Save</button>
+      </div>
+    `);
+  });
+}
+
+async function saveRestock(itemId, purchaseId) {
+  const item = state.items.find(x => x.id === itemId);
+  const cartons = parseInt(document.getElementById('r-cart').value) || 0;
+  const loose = parseInt(document.getElementById('r-loose').value) || 0;
+  const paid = parseFloat(document.getElementById('r-paid').value) || 0;
+  const note = document.getElementById('r-note').value.trim();
+  if ((cartons === 0 && loose === 0) || paid <= 0) { toast('Enter quantity and total paid'); return; }
+  const now = Date.now();
+  if (purchaseId) {
+    const p = state.purchases.find(x => x.id === purchaseId);
+    p.cartonsBought = cartons;
+    p.loosePiecesBought = loose;
+    p.totalPaidBirr = paid;
+    p.supplierNote = note;
+    p.updatedAt = now;
+    p.syncStatus = 'PENDING';
+  } else {
+    state.purchases.unshift({
+      id: uid(), itemId, dateIso: new Date().toISOString(),
+      cartonsBought: cartons, loosePiecesBought: loose,
+      piecesPerCartonSnapshot: item.piecesPerCarton,
+      totalPaidBirr: paid, supplierNote: note,
+      updatedAt: now, isDeleted: false, syncStatus: 'PENDING'
+    });
+  }
+  await persistAll();
+  renderStock();
+  openItemDetail(itemId);
+  toast(purchaseId ? 'Restock updated' : 'Stock added');
+}
+
+async function deleteRestock(purchaseId, itemId) {
+  requireOwner(async () => {
+    const p = state.purchases.find(x => x.id === purchaseId);
+    if (p) { p.isDeleted = true; p.updatedAt = Date.now(); p.syncStatus = 'PENDING'; }
+    await persistAll();
+    renderStock();
+    openItemDetail(itemId);
+    toast('Restock removed');
+  });
+}
+
+// ================= MONEY SCREEN =================
+function renderMoney() {
+  document.getElementById('money-filters').innerHTML = `
+    <button class="filter-chip ${moneyFilter==='today'?'active':''}" onclick="moneyFilter='today';renderMoney()">Today</button>
+    <button class="filter-chip ${moneyFilter==='7d'?'active':''}" onclick="moneyFilter='7d';renderMoney()">7 days</button>
+    <button class="filter-chip ${moneyFilter==='all'?'active':''}" onclick="moneyFilter='all';renderMoney()">All time</button>
+  `;
+  const today = todayStr();
+  const sevenAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  const filtered = state.sales.filter(s => {
+    if (s.isDeleted) return false;
+    const d = s.dateIso.slice(0, 10);
+    if (moneyFilter === 'today') return d === today;
+    if (moneyFilter === '7d') return d >= sevenAgo;
+    return true;
+  });
+  const rev = filtered.reduce((a, s) => a + s.piecesSold * s.soldPricePerPieceBirr, 0);
+  const profit = filtered.reduce((a, s) => a + s.piecesSold * (s.soldPricePerPieceBirr - s.costPerPieceSnapshotBirr), 0);
+  const pcs = filtered.reduce((a, s) => a + s.piecesSold, 0);
+  const receipts = new Set(filtered.map(s => s.saleGroupId || s.id)).size;
+
+  document.getElementById('money-kpis').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Revenue</div><div class="kpi-val" style="color:var(--primary);">${fmtBirr(rev)}</div></div>
+    <div class="kpi"><div class="kpi-label">Gross profit</div><div class="kpi-val" style="color:var(--emerald);">${ownerUnlocked || !state.prefs.pin ? fmtBirr(profit) : 'Locked'}</div></div>
+    <div class="kpi"><div class="kpi-label">Sales</div><div class="kpi-val">${receipts}</div></div>
+    <div class="kpi"><div class="kpi-label">Pieces sold</div><div class="kpi-val">${pcs}</div></div>
+  `;
+
+  const names = Object.fromEntries(state.items.map(i => [i.id, i.name]));
+  const el = document.getElementById('sales-list');
+  el.innerHTML = filtered.length ? '' : '<div class="muted">No sales in this period.</div>';
+  filtered.slice(0, 30).forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'restock-row';
+    row.innerHTML = `
+      <div>
+        <div style="font-weight:700;font-size:13.5px;">${esc(names[s.itemId] || 'Item')} × ${s.piecesSold} · ${fmtBirr(s.piecesSold * s.soldPricePerPieceBirr)}</div>
+        <div class="muted">${s.dateIso.slice(0,16).replace('T',' ')} · ${s.paymentMethod} · ${esc(s.soldBy)}</div>
+      </div>
+      <button class="icon-btn" style="color:var(--red);" onclick="voidSale('${s.id}')" title="Undo">🗑️</button>
+    `;
+    el.appendChild(row);
+  });
+}
+
+async function voidSale(saleId) {
+  requireOwner(async () => {
+    const s = state.sales.find(x => x.id === saleId);
+    if (s) { s.isDeleted = true; s.updatedAt = Date.now(); s.syncStatus = 'PENDING'; }
+    await persistAll();
+    renderMoney();
+    toast('Sale removed · stock restored');
+  });
+}
+
+// ================= SETTINGS & SUPABASE SYNC =================
+function renderSettings() {
+  document.getElementById('sb-url').value = state.prefs.sbUrl || '';
+  document.getElementById('sb-key').value = state.prefs.sbKey || '';
+  document.getElementById('staff-input').value = (state.prefs.staffNames || []).join(', ');
+  document.getElementById('pin-input').value = state.prefs.pin || '';
+  document.getElementById('sync-status-msg').textContent = state.prefs.lastSync ? `Last sync: ${state.prefs.lastSync}` : '';
+}
+
+async function saveSupabaseSettings() {
+  state.prefs.sbUrl = document.getElementById('sb-url').value.trim().replace(/\/+$/, '');
+  state.prefs.sbKey = document.getElementById('sb-key').value.trim();
+  await persistAll();
+  toast('Supabase settings saved');
+}
+
+async function saveShopPrefs() {
+  const names = document.getElementById('staff-input').value.split(',').map(s => s.trim()).filter(Boolean);
+  state.prefs.staffNames = names.length ? names : ['Simon'];
+  state.prefs.pin = document.getElementById('pin-input').value.trim();
+  await persistAll();
+  updateLockUI();
+  toast('Staff & PIN saved');
+}
+
+function updateSyncChip() {
+  const chip = document.getElementById('sync-chip');
+  const pending = [...state.items, ...state.purchases, ...state.sales].filter(r => r.syncStatus === 'PENDING').length;
+  if (!state.prefs.sbUrl || !state.prefs.sbKey) {
+    chip.className = 'status-chip chip-off';
+    chip.textContent = 'Local only';
+  } else if (pending > 0) {
+    chip.className = 'status-chip chip-warn';
+    chip.textContent = `${pending} waiting`;
+  } else {
+    chip.className = 'status-chip chip-ok';
+    chip.textContent = 'Synced';
+  }
+}
+
+async function syncWithSupabase() {
+  const url = state.prefs.sbUrl;
+  const key = state.prefs.sbKey;
+  if (!url || !key) { toast('Add your Supabase URL & Anon Key first'); return; }
+  const headers = {
+    'apikey': key,
+    'Authorization': `Bearer ${key}`,
+    'Content-Type': 'application/json',
+    'Prefer': 'resolution=merge-duplicates'
+  };
+  try {
+    toast('Syncing…');
+    const upsertTable = async (table, rows) => {
+      if (!rows.length) return;
+      const clean = rows.map(({ syncStatus, ...rest }) => rest);
+      const res = await fetch(`${url}/rest/v1/${table}`, { method: 'POST', headers, body: JSON.stringify(clean) });
+      if (!res.ok) throw new Error(`${table} push failed (${res.status})`);
+    };
+    await upsertTable('items', state.items.filter(r => r.syncStatus === 'PENDING'));
+    await upsertTable('purchases', state.purchases.filter(r => r.syncStatus === 'PENDING'));
+    await upsertTable('sales', state.sales.filter(r => r.syncStatus === 'PENDING'));
+
+    const pullTable = async (table) => {
+      const res = await fetch(`${url}/rest/v1/${table}?select=*`, { headers });
+      if (!res.ok) throw new Error(`${table} pull failed (${res.status})`);
+      return await res.json();
+    };
+    const [rItems, rPurchases, rSales] = await Promise.all([pullTable('items'), pullTable('purchases'), pullTable('sales')]);
+    const merge = (local, remote) => {
+      const map = new Map(local.map(x => [x.id, { ...x, syncStatus: 'SYNCED' }]));
+      remote.forEach(r => {
+        const cur = map.get(r.id);
+        if (!cur || (r.updatedAt || 0) > (cur.updatedAt || 0)) map.set(r.id, { ...r, syncStatus: 'SYNCED' });
+      });
+      return Array.from(map.values());
+    };
+    state.items = merge(state.items, rItems);
+    state.purchases = merge(state.purchases, rPurchases);
+    state.sales = merge(state.sales, rSales);
+    state.prefs.lastSync = new Date().toLocaleString();
+    await persistAll();
+    if (currentTab === 'settings') renderSettings();
+    if (currentTab === 'sell') renderSell();
+    if (currentTab === 'stock') renderStock();
+    toast('Synced with Supabase!');
+  } catch (err) {
+    toast('Sync error: ' + err.message);
+  }
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify({ items: state.items, purchases: state.purchases, sales: state.sales, prefs: state.prefs }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `simon-store-backup-${todayStr()}.json`;
+  a.click();
+}
+
+function importBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (d.items) state.items = d.items;
+      if (d.purchases) state.purchases = d.purchases;
+      if (d.sales) state.sales = d.sales;
+      if (d.prefs) state.prefs = { ...state.prefs, ...d.prefs };
+      await persistAll();
+      renderSell();
+      toast('Backup imported!');
+    } catch { toast('Invalid backup file'); }
+  };
+  r.readAsText(file);
+}
+
+// ================= UI HELPERS =================
+function showModal(html) {
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-root').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modal-root').classList.add('hidden'); }
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+}
+function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+// ================= BOOT =================
+(async () => {
+  db = await openDB();
+  state.items = (await dbGet('items')) || seedItems();
+  state.purchases = (await dbGet('purchases')) || [];
+  state.sales = (await dbGet('sales')) || [];
+  state.cart = (await dbGet('cart')) || {};
+  state.prefs = { ...state.prefs, ...((await dbGet('prefs')) || {}) };
+  await persistAll();
+  updateLockUI();
+  renderSell();
+})();
+</script>
+</body>
+</html>
